@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>CVAT Auto Annotation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <h1>CVAT Auto Annotation</h1>
+      <p class="subtitle">Загрузка изображений, авто-разметка и экспорт в YOLO 1.1</p>
+    </header>
+
+    <ol class="stepper" id="stepper">
+      <li class="step" data-step="upload"><span class="step-num">1</span><span class="step-label">Загрузка</span></li>
+      <li class="step" data-step="inference"><span class="step-num">2</span><span class="step-label">Авто-разметка</span></li>
+      <li class="step" data-step="cvat"><span class="step-num">3</span><span class="step-label">Разметка в CVAT</span></li>
+      <li class="step" data-step="export"><span class="step-num">4</span><span class="step-label">Экспорт</span></li>
+    </ol>
+
+    <section id="panelUpload" class="panel active">
+      <form id="uploadForm" enctype="multipart/form-data">
+        <div id="dropArea" class="drop-area">
+          <div class="drop-icon" aria-hidden="true">⤓</div>
+          <p>Перетащите изображения сюда или нажмите для выбора</p>
+          <span class="hint">Поддерживаются .jpg, .jpeg, .png</span>
+          <input type="file" id="fileInput" name="files[]" multiple accept="image/*">
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="clearBtn">Очистить</button>
+          <button type="button" class="btn btn-primary" id="startBtn">Начать авто-разметку</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="panelInference" class="panel">
+      <h2>Инференс модели</h2>
+      <p class="muted">Прогон <code>YOLOv11n</code> по загруженным кадрам, conf ≥ 0.35.</p>
+      <div class="progress">
+        <div class="progress-bar" id="infProgress"></div>
+      </div>
+      <div class="counters">
+        <div class="counter"><span class="counter-num" id="infImages">0</span><span class="counter-label">кадров</span></div>
+        <div class="counter"><span class="counter-num" id="infBoxes">0</span><span class="counter-label">боксов</span></div>
+        <div class="counter"><span class="counter-num" id="infElapsed">0.0s</span><span class="counter-label">время</span></div>
+      </div>
+      <ul id="infLog" class="log"></ul>
+    </section>
+
+    <section id="panelCvat" class="panel">
+      <h2>Задача создана в CVAT</h2>
+      <div class="task-card">
+        <div class="task-row"><span class="task-key">Task ID</span><span class="task-val" id="taskId">—</span></div>
+        <div class="task-row"><span class="task-key">Имя</span><span class="task-val" id="taskName">—</span></div>
+        <div class="task-row"><span class="task-key">Изображений</span><span class="task-val" id="taskImages">—</span></div>
+        <div class="task-row"><span class="task-key">Авто-боксов</span><span class="task-val" id="taskBoxes">—</span></div>
+        <div class="task-row"><span class="task-key">Статус job</span><span class="task-val"><span class="badge badge-progress" id="jobStatus">in_progress</span></span></div>
+        <div class="task-row task-link">
+          <a id="taskUrl" href="#" target="_blank" rel="noopener">Открыть в CVAT →</a>
+        </div>
+      </div>
+
+      <div class="hint-box">
+        <strong>Что дальше.</strong> Откройте задачу в CVAT, проверьте предзагруженные
+        боксы, при необходимости поправьте и переведите job в статус <code>completed</code>.
+        Приложение зафиксирует webhook и автоматически запустит экспорт в YOLO 1.1.
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" id="markCompletedBtn">
+          Отметить разметку завершённой
+        </button>
+      </div>
+
+      <div class="waiting" id="waiting">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Ожидание завершения разметки…</span>
+      </div>
+    </section>
+
+    <section id="panelExport" class="panel">
+      <h2>Экспорт готов</h2>
+      <p class="muted">Архив YOLO 1.1 собран нативным SDK-вызовом на стороне сервера.</p>
+      <div class="export-card">
+        <div class="export-icon" aria-hidden="true">▤</div>
+        <div class="export-meta">
+          <div class="export-name" id="exportName">task_yolo.zip</div>
+          <div class="export-sub">Формат YOLO 1.1 · классы: car, person</div>
+        </div>
+        <a class="btn btn-primary" id="downloadBtn" href="#">Скачать .zip</a>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" id="resetBtn">Новая партия</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

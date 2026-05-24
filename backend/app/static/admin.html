@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CarRestyle AI Admin</title>
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>CarRestyle AI Admin</h1>
+      <p>Пользователи, платежи, генерации и баланс</p>
+    </div>
+    <div class="auth-box">
+      <input id="tokenInput" type="password" placeholder="Bearer token">
+      <button id="saveToken">Подключить</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="accounts">Пользователи</button>
+      <button class="tab" data-tab="payments">Транзакции</button>
+      <button class="tab" data-tab="generations">Генерации</button>
+      <button class="tab" data-tab="balance">Баланс</button>
+    </nav>
+
+    <section class="panel" id="accountsPanel">
+      <div class="toolbar">
+        <input id="accountSearch" placeholder="Поиск по email, имени, компании, телефону">
+        <select id="accountStatus">
+          <option value="all">Все</option>
+          <option value="active">Активные</option>
+          <option value="blocked">Заблокированные</option>
+        </select>
+        <button id="refreshAccounts">Обновить</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Пользователь</th><th>План</th><th>Баланс</th><th>Клиенты</th><th>Генерации</th><th>Выручка</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="accountsRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="paymentsPanel">
+      <div class="toolbar">
+        <select id="paymentStatus">
+          <option value="">Все статусы</option>
+          <option value="pending">pending</option>
+          <option value="succeeded">succeeded</option>
+          <option value="canceled">canceled</option>
+          <option value="failed">failed</option>
+        </select>
+        <button id="refreshPayments">Обновить</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Аккаунт</th><th>Статус</th><th>Сумма</th><th>Генерации</th><th>Провайдер</th><th>ID</th></tr></thead>
+          <tbody id="paymentsRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="generationsPanel">
+      <div class="toolbar">
+        <select id="generationStatus">
+          <option value="">Все статусы</option>
+          <option value="success">success</option>
+          <option value="queued">queued</option>
+          <option value="processing">processing</option>
+          <option value="failed">failed</option>
+        </select>
+        <button id="refreshGenerations">Обновить</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Аккаунт</th><th>Клиент</th><th>Режим</th><th>Статус</th><th>Попытки</th><th>Результат</th></tr></thead>
+          <tbody id="generationsRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="balancePanel">
+      <div class="toolbar">
+        <button id="refreshBalance">Обновить</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Аккаунт</th><th>Причина</th><th>Delta</th><th>До</th><th>После</th><th>Тип</th></tr></thead>
+          <tbody id="balanceRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="accountDialog">
+    <form method="dialog" class="dialog-card">
+      <div class="dialog-head">
+        <div>
+          <h2 id="dialogTitle">Аккаунт</h2>
+          <p id="dialogSubtitle"></p>
+        </div>
+        <button value="cancel" class="icon-btn">×</button>
+      </div>
+      <div class="form-grid">
+        <label>Роль<select id="editRole"><option value="owner">owner</option><option value="admin">admin</option></select></label>
+        <label>План<input id="editPlan" placeholder="trial"></label>
+        <label>Баланс<input id="editBalance" type="number" min="0" step="1"></label>
+        <label>Статус<select id="editActive"><option value="true">active</option><option value="false">blocked</option></select></label>
+      </div>
+      <div class="dialog-actions">
+        <button id="saveAccount" type="button">Сохранить</button>
+        <button value="cancel">Закрыть</button>
+      </div>
+      <div class="detail-grid">
+        <section><h3>Последние платежи</h3><div id="detailPayments"></div></section>
+        <section><h3>Последние генерации</h3><div id="detailGenerations"></div></section>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

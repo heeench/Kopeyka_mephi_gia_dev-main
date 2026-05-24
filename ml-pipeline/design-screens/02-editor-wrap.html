@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restyle AI — screen 02 / editor · wrap</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg:          oklch(0.11 0.006 260);
+    --bg-deep:     oklch(0.08 0.007 260);
+    --surface:     oklch(0.15 0.008 260);
+    --surface-hi:  oklch(0.19 0.010 260);
+
+    --ring:        rgb(255 255 255 / 0.07);
+    --ring-hi:     rgb(255 255 255 / 0.16);
+    --ring-accent: rgb(120 150 200 / 0.55);
+
+    --ink:         oklch(0.975 0.004 260);
+    --ink-2:       oklch(0.88  0.008 260);
+    --ink-3:       oklch(0.82  0.010 260);
+    --ink-4:       oklch(0.66  0.012 260);
+
+    --accent:      oklch(0.78 0.09 250);
+    --accent-hi:   oklch(0.85 0.10 250);
+
+    --f:   'Host Grotesk', system-ui, sans-serif;
+    --fm:  'JetBrains Mono', ui-monospace, monospace;
+
+    --ease:   cubic-bezier(.22,.61,.36,1);
+    --ease-o: cubic-bezier(.16,1,.3,1);
+
+    --s-1: 4px;  --s-2: 8px;  --s-3: 12px;
+    --s-4: 16px; --s-5: 20px; --s-6: 28px;
+    --s-7: 40px; --s-8: 56px;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { height: 100%; background: #0a0b10; }
+  body {
+    color: var(--ink);
+    font-family: var(--f);
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.47;
+    letter-spacing: -0.012em;
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+    height: 100vh;
+    overflow: hidden;
+    background: transparent;
+    position: relative;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+
+  /* ═══ BACKGROUND ═══ */
+  .fx {
+    position: fixed; inset: 0; z-index: 0;
+    background: #0a0b10;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(130px);
+    will-change: transform;
+    mix-blend-mode: screen;
+    opacity: 0.95;
+  }
+  .blob-1 {
+    width: 65vw; height: 65vw;
+    background: radial-gradient(circle, rgba(170, 190, 220, 0.13), rgba(170, 190, 220, 0) 70%);
+    top: -18vw; left: -14vw;
+    animation: drift-1 44s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  .blob-2 {
+    width: 55vw; height: 55vw;
+    background: radial-gradient(circle, rgba(180, 155, 120, 0.09), rgba(180, 155, 120, 0) 70%);
+    bottom: -14vw; right: -10vw;
+    animation: drift-2 56s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  .blob-3 {
+    width: 45vw; height: 45vw;
+    background: radial-gradient(circle, rgba(120, 130, 160, 0.08), rgba(120, 130, 160, 0) 70%);
+    top: 36%; left: 42%;
+    animation: drift-3 68s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  @keyframes drift-1 {
+    0%,100% { transform: translate3d(0,0,0) scale(1); }
+    50%     { transform: translate3d(10vw,8vw,0) scale(1.06); }
+  }
+  @keyframes drift-2 {
+    0%,100% { transform: translate3d(0,0,0) scale(1); }
+    50%     { transform: translate3d(-8vw,-10vw,0) scale(1.10); }
+  }
+  @keyframes drift-3 {
+    0%,100% { transform: translate3d(0,0,0) scale(1); }
+    50%     { transform: translate3d(-14vw,6vw,0) scale(1.04); }
+  }
+  .grain {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+    opacity: .08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 240px 240px;
+  }
+
+  /* ═══ APP ═══ */
+  .app {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 400px 1fr 340px;
+    grid-template-rows: 60px 1fr 76px;
+    grid-template-areas:
+      "topbar topbar topbar"
+      "panel  stage  history"
+      "panel  dock   history";
+    height: 100vh;
+    padding: 14px;
+    gap: 14px;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    grid-area: topbar;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 var(--s-6);
+    background: rgb(18 20 27 / 0.62);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgb(0 0 0 / 0.25);
+    border-radius: 14px;
+    isolation: isolate;
+  }
+  .topbar-left { display: flex; align-items: center; gap: var(--s-4); }
+
+  .back {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px 7px 10px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.012em;
+    transition: background .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .back:hover { background: rgb(255 255 255 / 0.09); box-shadow: 0 0 0 1px var(--ring-hi); }
+  .back:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ring-accent); }
+  .back svg { width: 12px; height: 12px; }
+
+  .breadcrumb {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--fm);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .breadcrumb em { font-style: normal; color: var(--ink); }
+  .breadcrumb-sep { width: 14px; height: 1px; background: var(--ring-hi); }
+
+  .topbar-brand {
+    justify-self: center;
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.022em;
+  }
+  .topbar-brand svg { width: 18px; height: 18px; }
+  .topbar-brand em { font-style: normal; color: var(--ink-2); font-weight: 400; }
+
+  .topbar-actions {
+    justify-self: end;
+    display: flex; align-items: center; gap: var(--s-2);
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 8px;
+    color: var(--ink);
+    transition: background .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .icon-btn:hover { background: rgb(255 255 255 / 0.09); box-shadow: 0 0 0 1px var(--ring-hi); }
+  .icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--ring-accent); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .topbar-cta {
+    margin-left: var(--s-2);
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 18px;
+    height: 42px;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    transition: opacity .25s var(--ease);
+  }
+  .topbar-cta:hover { opacity: 0.88; }
+  .topbar-cta kbd {
+    font-family: var(--fm);
+    font-size: 12px;
+    color: rgb(0 0 0 / 0.55);
+    padding: 1px 5px;
+    background: rgb(0 0 0 / 0.08);
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  /* ── GLASS PANELS ── */
+  .panel, .history, .dock, .stage {
+    position: relative;
+    background: rgb(18 20 27 / 0.62);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgb(0 0 0 / 0.25);
+    border-radius: 16px;
+  }
+
+  /* ── LEFT PANEL ── */
+  .panel {
+    grid-area: panel;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-section {
+    padding: var(--s-6);
+    border-bottom: 1px solid var(--ring);
+  }
+  .panel-section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-family: var(--fm);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: var(--s-2);
+    margin-bottom: var(--s-4);
+  }
+  .section-label::before {
+    content: '';
+    width: 18px; height: 1px;
+    background: var(--ink-2);
+  }
+
+  /* Source photo */
+  .source {
+    aspect-ratio: 16/10;
+    border-radius: 10px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 40% 60%, rgba(120, 135, 165, 0.18), transparent 55%),
+      linear-gradient(135deg, #2a2d36 0%, #0e1016 100%);
+    box-shadow: 0 0 0 1px var(--ring);
+    position: relative;
+  }
+  .source-replace {
+    position: absolute;
+    bottom: 10px; right: 10px;
+    padding: 5px 12px;
+    background: rgb(10 11 16 / 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px var(--ring-hi);
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: -0.004em;
+  }
+  .source-replace:hover { background: rgb(14 16 22 / 0.85); }
+
+  /* Segment (finish) */
+  .segment {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 3px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 8px;
+    margin-bottom: var(--s-5);
+  }
+  .segment button {
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink-2);
+    border-radius: 6px;
+    letter-spacing: -0.012em;
+    transition: background .25s var(--ease), color .25s var(--ease);
+  }
+  .segment button:hover { color: var(--ink); }
+  .segment button.active {
+    background: rgb(255 255 255 / 0.10);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: var(--s-5);
+    border-bottom: 1px solid var(--ring);
+    margin-bottom: var(--s-4);
+  }
+  .tabs button {
+    padding: 12px 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-2);
+    letter-spacing: -0.012em;
+    position: relative;
+    transition: color .25s var(--ease);
+  }
+  .tabs button.active { color: var(--ink); }
+  .tabs button.active::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: var(--ink);
+  }
+  .tabs button:hover:not(.active) { color: var(--ink-2); }
+
+  /* Search */
+  .search {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    height: 48px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 10px;
+    margin-bottom: var(--s-4);
+    transition: box-shadow .25s var(--ease);
+  }
+  .search:focus-within { box-shadow: 0 0 0 1px var(--ring-accent); }
+  .search svg { width: 16px; height: 16px; color: var(--ink-2); }
+  .search input {
+    flex: 1; background: none; border: none; outline: none;
+    font-size: 16px;
+    color: var(--ink);
+    letter-spacing: -0.012em;
+  }
+  .search input::placeholder { color: var(--ink-2); }
+
+  /* Swatches */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+  }
+  .swatch {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--ring-hi);
+    cursor: pointer;
+    transition: transform .3s var(--ease-o), box-shadow .3s var(--ease-o);
+  }
+  .swatch:hover { transform: scale(1.1); z-index: 2; }
+  .swatch.active {
+    box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px rgb(255 255 255 / 0.15);
+    transform: scale(1.06);
+  }
+
+  /* Selected color pill */
+  .selected {
+    margin-top: var(--s-4);
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring-hi);
+    border-radius: 10px;
+    font-size: 15px;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+  }
+  .selected-dot {
+    width: 16px; height: 16px; border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--ring-hi);
+    flex-shrink: 0;
+  }
+  .selected em {
+    margin-left: auto;
+    font-style: normal;
+    font-family: var(--fm);
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  /* Run button */
+  .run {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%;
+    padding: 0 20px;
+    height: 58px;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    transition: opacity .25s var(--ease);
+  }
+  .run:hover { opacity: 0.88; }
+  .run:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring-accent); }
+  .run kbd {
+    font-family: var(--fm);
+    font-size: 12px;
+    color: rgb(0 0 0 / 0.55);
+    padding: 2px 6px;
+    background: rgb(0 0 0 / 0.08);
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  /* ═══ STAGE ═══ */
+  .stage {
+    grid-area: stage;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .stage-photo {
+    width: 88%;
+    height: 86%;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 45% 66%, #5a5f6a 0%, #2e3239 34%, #0e1016 75%),
+      linear-gradient(180deg, #262a33, #0e1016);
+    background-blend-mode: overlay, normal;
+    box-shadow: 0 0 0 1px var(--ring-hi), 0 30px 80px rgb(0 0 0 / 0.5);
+  }
+  .stage-photo::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 72% 78%, rgba(130, 155, 200, 0.22), transparent 42%),
+      radial-gradient(circle at 24% 30%, rgba(255, 255, 255, 0.10), transparent 55%);
+  }
+  .stage-split {
+    position: absolute;
+    top: 0; bottom: 0; left: 52%;
+    width: 1px;
+    background: rgb(255 255 255 / 0.85);
+    transform: translateX(-50%);
+  }
+  .stage-split::before {
+    content: '';
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px; height: 44px;
+    background: rgb(240 240 245 / 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6), 0 4px 22px rgb(0 0 0 / 0.45);
+    border-radius: 50%;
+  }
+  .stage-split::after {
+    content: '⇔';
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #0e1016;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .pane-label {
+    position: absolute;
+    padding: 6px 14px;
+    background: rgb(10 11 16 / 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px var(--ring-hi);
+    border-radius: 999px;
+    font-family: var(--fm);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .pane-label.left  { top: 24px; left: 24px; }
+  .pane-label.right { top: 24px; right: 24px; }
+
+  /* ═══ DOCK ═══ */
+  .dock {
+    grid-area: dock;
+    display: flex; align-items: center;
+    padding: 0 var(--s-5);
+    gap: var(--s-4);
+  }
+  .zoom {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .zoom-btn {
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 7px;
+    color: var(--ink);
+    transition: background .25s var(--ease);
+  }
+  .zoom-btn:hover { background: rgb(255 255 255 / 0.10); }
+  .zoom-btn svg { width: 17px; height: 17px; }
+  .zoom-val {
+    min-width: 48px;
+    text-align: center;
+    font-family: var(--fm);
+    font-size: 14px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .dock-sep { width: 1px; height: 22px; background: var(--ring-hi); }
+  .dock-spacer { flex: 1; }
+
+  .ghost-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--ink);
+    letter-spacing: -0.012em;
+    transition: background .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .ghost-btn:hover { background: rgb(255 255 255 / 0.09); box-shadow: 0 0 0 1px var(--ring-hi); }
+  .ghost-btn svg { width: 17px; height: 17px; }
+  .ghost-btn.primary {
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .ghost-btn.primary:hover { opacity: 0.88; background: var(--ink); }
+
+  /* ═══ HISTORY ═══ */
+  .history {
+    grid-area: history;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: var(--s-6);
+  }
+  .history-head {
+    font-family: var(--f);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.026em;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .history-sub {
+    font-family: var(--fm);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: var(--s-5);
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hist {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 10px 8px 8px;
+    background: rgb(255 255 255 / 0.03);
+    box-shadow: 0 0 0 1px var(--ring);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .25s var(--ease), box-shadow .25s var(--ease);
+    text-align: left;
+  }
+  .hist:hover { background: rgb(255 255 255 / 0.06); box-shadow: 0 0 0 1px var(--ring-hi); }
+  .hist.active {
+    background: rgb(255 255 255 / 0.08);
+    box-shadow: 0 0 0 1px var(--ring-hi), 0 0 0 3px rgb(255 255 255 / 0.05);
+  }
+  .hist-thumb {
+    width: 72px; height: 50px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--c1, #3e4552), var(--c2, #1a1d24));
+    box-shadow: 0 0 0 1px var(--ring-hi);
+  }
+  .hist-body {
+    display: flex; flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .hist-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.012em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hist-meta {
+    font-family: var(--fm);
+    font-size: 12px;
+    color: var(--ink-2);
+    letter-spacing: 0.04em;
+  }
+  .hist-badge {
+    font-family: var(--fm);
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.05);
+    color: var(--ink-2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .hist.active .hist-badge {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.10); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.20); }
+
+  @media (max-width: 1200px) {
+    .app { grid-template-columns: 360px 1fr 300px; }
+  }
+  @media (max-width: 1000px) {
+    .app {
+      grid-template-columns: 340px 1fr;
+      grid-template-areas:
+        "topbar topbar"
+        "panel  stage"
+        "panel  dock";
+    }
+    .history { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="fx">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div class="grain"></div>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back" href="01-start.html">
+        <svg viewBox="0 0 12 12" fill="none"><path d="M7 2L3 6l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Режимы
+      </a>
+      <div class="breadcrumb">
+        <em>Плёнка</em>
+      </div>
+    </div>
+
+    <div class="topbar-brand">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      Restyle <em>/ AI</em>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" title="Отменить" aria-label="Отменить">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" title="Повторить" aria-label="Повторить">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="topbar-cta" type="button">
+        Сохранить
+        <kbd>⌘S</kbd>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT PANEL -->
+  <aside class="panel">
+
+    <div class="panel-section">
+      <div class="section-label">Фото</div>
+      <div class="source">
+        <button class="source-replace" type="button">Заменить</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Покрытие</div>
+      <div class="segment">
+        <button class="active">Глянец</button>
+        <button>Матт</button>
+        <button>Сатин</button>
+      </div>
+
+      <div class="tabs">
+        <button class="active">Палитра</button>
+        <button>Свой цвет</button>
+        <button>Паттерн</button>
+      </div>
+
+      <div class="search">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <input type="text" placeholder="Найти цвет">
+      </div>
+
+      <div class="swatches">
+        <div class="swatch" style="background:#1B2A20"></div>
+        <div class="swatch active" style="background:#0D1F14"></div>
+        <div class="swatch" style="background:#7A8673"></div>
+        <div class="swatch" style="background:#C8C5BE"></div>
+        <div class="swatch" style="background:#E8E6DF"></div>
+        <div class="swatch" style="background:#F2F0EA"></div>
+        <div class="swatch" style="background:#2D2A28"></div>
+        <div class="swatch" style="background:#0F0F12"></div>
+        <div class="swatch" style="background:#8B1A1F"></div>
+        <div class="swatch" style="background:#C21E2A"></div>
+        <div class="swatch" style="background:#F0483E"></div>
+        <div class="swatch" style="background:#D8843A"></div>
+        <div class="swatch" style="background:#E8B04A"></div>
+        <div class="swatch" style="background:#EBD87B"></div>
+        <div class="swatch" style="background:#C9A876"></div>
+        <div class="swatch" style="background:#8C6F45"></div>
+        <div class="swatch" style="background:#1B3A5F"></div>
+        <div class="swatch" style="background:#2D5A8C"></div>
+        <div class="swatch" style="background:#3F6EB8"></div>
+        <div class="swatch" style="background:#68A3D8"></div>
+        <div class="swatch" style="background:#B8D4E8"></div>
+        <div class="swatch" style="background:#4A6E52"></div>
+        <div class="swatch" style="background:#2D5030"></div>
+        <div class="swatch" style="background:#152A1C"></div>
+      </div>
+
+      <div class="selected">
+        <span class="selected-dot" style="background:#0D1F14"></span>
+        <span>Британский гоночный зелёный</span>
+        <em>#0D1F14</em>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <a class="run" href="06-editor-loading.html">
+        <span>Применить покрытие</span>
+        <kbd>⌘↵</kbd>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- STAGE -->
+  <main class="stage">
+    <div class="stage-photo">
+      <div class="stage-split"></div>
+    </div>
+    <span class="pane-label left">До</span>
+    <span class="pane-label right">После</span>
+  </main>
+
+  <!-- DOCK -->
+  <footer class="dock">
+    <div class="zoom">
+      <button class="zoom-btn" type="button" title="Уменьшить">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M4 8h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <span class="zoom-val">100%</span>
+      <button class="zoom-btn" type="button" title="Увеличить">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M4 8h8M8 4v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <span class="dock-sep"></span>
+    <button class="ghost-btn" type="button">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1011.5-2.3M2 2v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Сбросить
+    </button>
+    <div class="dock-spacer"></div>
+    <button class="ghost-btn" type="button">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M4 8l4 4 4-4M8 12V2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Скачать
+    </button>
+    <button class="ghost-btn primary" type="button">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Принять
+    </button>
+  </footer>
+
+  <!-- HISTORY -->
+  <aside class="history">
+    <div class="history-head">История</div>
+    <div class="history-sub">— Текущая сессия</div>
+
+    <div class="history-list">
+      <button class="hist active" type="button" style="--c1:#1b2a20;--c2:#0d1f14">
+        <div class="hist-thumb"></div>
+        <div class="hist-body">
+          <div class="hist-title">Британский гоночный зелёный</div>
+          <div class="hist-meta">22:14 · плёнка</div>
+        </div>
+        <span class="hist-badge">сейчас</span>
+      </button>
+
+      <button class="hist" type="button" style="--c1:#3f6eb8;--c2:#1d3a8c">
+        <div class="hist-thumb"></div>
+        <div class="hist-body">
+          <div class="hist-title">Небесно-стальной</div>
+          <div class="hist-meta">22:09 · плёнка</div>
+        </div>
+        <span class="hist-badge">в4</span>
+      </button>
+
+      <button class="hist" type="button" style="--c1:#c21e2a;--c2:#5a0c11">
+        <div class="hist-thumb"></div>
+        <div class="hist-body">
+          <div class="hist-title">Красный Росса</div>
+          <div class="hist-meta">22:04 · плёнка</div>
+        </div>
+        <span class="hist-badge">в3</span>
+      </button>
+
+      <button class="hist" type="button" style="--c1:#e8b04a;--c2:#8c6f45">
+        <div class="hist-thumb"></div>
+        <div class="hist-body">
+          <div class="hist-title">Шампань-сатин</div>
+          <div class="hist-meta">21:58 · плёнка</div>
+        </div>
+        <span class="hist-badge">в2</span>
+      </button>
+
+      <button class="hist" type="button" style="--c1:#3e4552;--c2:#1a1d24">
+        <div class="hist-thumb"></div>
+        <div class="hist-body">
+          <div class="hist-title">Оригинал</div>
+          <div class="hist-meta">21:52 · источник</div>
+        </div>
+        <span class="hist-badge">в1</span>
+      </button>
+    </div>
+  </aside>
+
+</div>
+
+</body>
+</html>

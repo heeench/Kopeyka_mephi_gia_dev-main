@@ -1,0 +1,17 @@
+[Unit]
+Description=Restyle AI Workflow Worker
+After=network.target restyle-api.service
+
+[Service]
+Type=simple
+User=restyle
+Group=restyle
+WorkingDirectory=/opt/restyle_ai
+EnvironmentFile=/opt/restyle_ai/.env
+ExecStart=/opt/restyle_ai/scripts/run_worker.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
